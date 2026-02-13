@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Para mi Dianita</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Lato:wght@300;400&display=swap"
+    rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+
+  <style>
+    /* ─── RESET & BASE ─── */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #0d0a0e;
+      --surface: #1a1020;
+      --rose: #c0415a;
+      --rose-glow: #e05070;
+      --gold: #c9a84c;
+      --cream: #f5e6d3;
+      --muted: #7a6a7a;
+      --font-display: 'Playfair Display', Georgia, serif;
+      --font-body: 'Lato', sans-serif;
+    }
+
+    html,
+    body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--cream);
+      font-family: var(--font-body);
+      overflow: hidden;
+    }
+
+    /* ─── CANVAS PÉTALOS ─── */
+    #petals-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ─── PANTALLAS ─── */
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      z-index: 10;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.8s ease;
+    }
+
+    .screen.active {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    /* ─── TARJETA ─── */
+    .card {
+      background: linear-gradient(145deg, rgba(26, 16, 32, 0.92), rgba(13, 10, 14, 0.96));
+      border: 1px solid rgba(192, 65, 90, 0.25);
+      border-radius: 2px;
+      padding: 3rem 3.5rem;
+      max-width: 520px;
+      width: 100%;
+      text-align: center;
+      box-shadow:
+        0 0 60px rgba(192, 65, 90, 0.08),
+        0 30px 80px rgba(0, 0, 0, 0.6),
+        inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: -1px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 40%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    }
+
+    /* ─── TIPOGRAFÍA ─── */
+    .eyebrow {
+      font-family: var(--font-body);
+      font-weight: 300;
+      font-size: 0.7rem;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 1.5rem;
+      opacity: 0.8;
+    }
+
+    h1 {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 400;
+      line-height: 1.2;
+      color: var(--cream);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 em {
+      font-style: italic;
+      color: var(--rose-glow);
+    }
+
+    .subtitle {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 1rem;
+      color: var(--muted);
+      margin-bottom: 2.5rem;
+    }
+
+    .question {
+      font-family: var(--font-display);
+      font-size: clamp(1.4rem, 3.5vw, 1.9rem);
+      font-weight: 700;
+      color: var(--cream);
+      margin-bottom: 2.5rem;
+      line-height: 1.3;
+    }
+
+    /* ─── DIVIDER ─── */
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .divider::before,
+    .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(192, 65, 90, 0.3), transparent);
+    }
+
+    .divider span {
+      color: var(--rose);
+      font-size: 0.9rem;
+    }
+
+    /* ─── BOTONES PRINCIPALES ─── */
+    .btn-group {
+      display: flex;
+      gap: 1.2rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      font-family: var(--font-body);
+      font-weight: 400;
+      font-size: 0.95rem;
+      letter-spacing: 0.08em;
+      padding: 0.85rem 2.2rem;
+      border-radius: 1px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.06);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .btn:hover::after {
+      opacity: 1;
+    }
+
+    .btn-yes {
+      background: linear-gradient(135deg, #a03250, #c0415a);
+      color: var(--cream);
+      box-shadow: 0 4px 24px rgba(192, 65, 90, 0.35);
+    }
+
+    .btn-yes:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(192, 65, 90, 0.5);
+    }
+
+    .btn-yes:active {
+      transform: translateY(0);
+    }
+
+    .btn-no {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid rgba(122, 106, 122, 0.3);
+      position: fixed;
+      /* necesario para el troll */
+    }
+
+    /* ─── INTRO CARD ─── */
+    .envelope-icon {
+      font-size: 3rem;
+      margin-bottom: 1.5rem;
+      animation: float 3s ease-in-out infinite;
+      display: block;
+    }
+
+    @keyframes float {
+
+      0%,
+      100% {
+        transform: translateY(0) rotate(-2deg);
+      }
+
+      50% {
+        transform: translateY(-8px) rotate(2deg);
+      }
+    }
+
+    /* ─── FORM MENSAJE ─── */
+    .form-group {
+      text-align: left;
+      margin-bottom: 1.5rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.75rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 0.6rem;
+      font-weight: 300;
+    }
+
+    input[type="text"],
+    textarea {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(192, 65, 90, 0.2);
+      border-radius: 1px;
+      padding: 0.8rem 1rem;
+      color: var(--cream);
+      font-family: var(--font-body);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      resize: none;
+    }
+
+    input[type="text"]:focus,
+    textarea:focus {
+      border-color: rgba(192, 65, 90, 0.5);
+      box-shadow: 0 0 0 3px rgba(192, 65, 90, 0.07);
+    }
+
+    textarea {
+      min-height: 100px;
+    }
+
+    /* ─── FECHA ─── */
+    .date-picker-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    select {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(192, 65, 90, 0.2);
+      border-radius: 1px;
+      padding: 0.8rem 1rem;
+      color: var(--cream);
+      font-family: var(--font-body);
+      font-size: 0.9rem;
+      outline: none;
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23c0415a' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 1rem center;
+    }
+
+    select:focus {
+      border-color: rgba(192, 65, 90, 0.5);
+    }
+
+    select option {
+      background: #1a1020;
+      color: var(--cream);
+    }
+
+    /* ─── PANTALLA FINAL ─── */
+    .hearts-burst {
+      font-size: 2.5rem;
+      margin-bottom: 1.5rem;
+      animation: heartbeat 0.6s ease infinite alternate;
+    }
+
+    @keyframes heartbeat {
+      from {
+        transform: scale(1);
+      }
+
+      to {
+        transform: scale(1.12);
+      }
+    }
+
+    /* ─── ESTADO ENVIANDO ─── */
+    .btn-submit {
+      width: 100%;
+      background: linear-gradient(135deg, #a03250, #c0415a);
+      color: var(--cream);
+      box-shadow: 0 4px 24px rgba(192, 65, 90, 0.3);
+      padding: 0.9rem;
+      margin-top: 0.5rem;
+    }
+
+    .btn-submit:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    /* ─── HELPER TEXT ─── */
+    .helper {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.4rem;
+    }
+
+    .error-msg {
+      font-size: 0.8rem;
+      color: var(--rose-glow);
+      margin-top: 0.6rem;
+      display: none;
+    }
+
+    /* ─── SCROLL DENTRO DE CARD ─── */
+    .card-scroll {
+      max-height: 88vh;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(192, 65, 90, 0.3) transparent;
+    }
+
+    /* ─── IMAGEN TROLL ─── */
+    #troll-img {
+      position: fixed;
+      width: 130px;
+      pointer-events: none;
+      /* que no bloquee clicks */
+      border-radius: 50%;
+      border: 2px solid var(--rose);
+      box-shadow: 0 0 20px rgba(192, 65, 90, 0.5);
+      opacity: 0;
+      transform: scale(0.5);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 100;
+    }
+
+    #troll-img.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+  </style>
+</head>
+
+<body>
+
+  <canvas id="petals-canvas"></canvas>
+
+  <!-- ═══════════════════════════════════════════
+     PANTALLA 1 — INTRO
+════════════════════════════════════════════ -->
+  <section class="screen active" id="screen-intro">
+    <div class="card">
+      <span class="envelope-icon"><3</span>
+      <p class="eyebrow">Sorpresita</p>
+      <h1>Hola, <em>[Nombre]</em></h1>
+      <p class="subtitle">te quiero preguntar algo</p>
+      <div class="divider"><span>♥</span></div>
+      <p
+        style="font-family: var(--font-display); font-style:italic; color: var(--muted); font-size:1.02rem; line-height:1.8; margin-bottom:2rem;">
+        El tiempo ha pasado muy rapido, en este 14 de febrero quiero regalarte un momento especial<br> Te amo princesa.
+      </p>
+      <button class="btn btn-yes" onclick="goTo('screen-question')">Tócame →</button>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════
+     PANTALLA 2 — LA PREGUNTA + TROLL
+════════════════════════════════════════════ -->
+  <section class="screen" id="screen-question">
+    <div class="card">
+      <p class="eyebrow">14 de febrero · 2025</p>
+      <p class="question">¿Quieres ser<br>mi <em
+          style="font-family:var(--font-display); font-style:italic; color:var(--rose-glow)">Valentine</em>?</p>
+      <div class="divider"><span>♥</span></div>
+      <div class="btn-group">
+        <button class="btn btn-yes" id="btn-yes" onclick="goTo('screen-form')">
+          Sí, obvio
+        </button>
+        <button class="btn btn-no" id="btn-no">
+          NO
+        </button>
+      </div>
+      <p class="helper" id="troll-hint" style="margin-top:1.4rem; opacity:0; transition: opacity 0.5s;">
+        (muejeje)
+      </p>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════
+     PANTALLA 3 — FORM
+════════════════════════════════════════════ -->
+  <section class="screen" id="screen-form">
+    <div class="card card-scroll">
+      <p class="eyebrow" style="font-size: 10px;">Ya sabía que sí querías amor</p>
+      <h1 style="font-size:1.8rem; margin-bottom:0.3rem;">Confirmame<br><em>Plan Polinesio</em></h1>
+      <p class="subtitle" style="margin-bottom:2rem;"> Te amo como no tienes idea amor</p>
+      <div class="divider"><span>♥</span></div>
+
+      <form id="valentineForm" onsubmit="handleSubmit(event)">
+        <div class="form-group">
+          <label>Titulo:</label>
+          <textarea id="field-plan" placeholder="Ej: TE AMO" rows="3"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>¿Cuándo? 📅</label>
+          <div class="date-picker-group">
+            <select id="field-dia">
+              <option value="">Día</option>
+              <option value="14 de Febrero">14 de Febrero</option>
+              <option value="en 48 hrs">en 48 hrs</option>
+              <option value="en 2 días">en 2 días</option>
+              <option value="Nunca (sí te amo)">Nunca (ya no me amas?)</option>
+            </select>
+            <select id="field-hora">
+              <option value="">Cuanto me amas?</option>
+              <option value="Mañana (~10am)">Mucho</option>
+              <option value="Tarde (~3pm)">Mucho Mucho Mucho</option>
+              <option value="Noche (~7pm)">Me muero por ti</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Escribeme algo</label>
+          <textarea id="field-mensaje" placeholder="Algo que quieras decirme..." rows="3"></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-submit" id="submit-btn">
+          Enviar Confirmación
+        </button>
+        <p class="error-msg" id="error-msg">Algo salió mal, Inténtalo de nuevo</p>
+      </form>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════
+     PANTALLA 4 — GRACIAS
+════════════════════════════════════════════ -->
+  <section class="screen" id="screen-thanks">
+    <div class="card">
+      <p class="eyebrow">Mensaje enviado</p>
+      <h1>Será<br><em>un día </em>divertido.</h1>
+      <p class="subtitle" style="margin-top:0.5rem;">Ya casi te veoooo</p>
+      <div class="divider"><span>♥</span></div>
+      <p
+        style="font-family:var(--font-display); font-style:italic; color:var(--muted); font-size:0.9rem; line-height:1.9;">
+        Recuerda:<br>
+        Dresscode: Ni tan casual ni muy muy, te espero <br>Atte: Tu Ingeniero
+      </p>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════
+     JS
+════════════════════════════════════════════ -->
+  <script>
+    /* ─── CONFIGURACIÓN — CAMBIA ESTOS VALORES ──────────────────
+       1. Ve a https://www.emailjs.com/ → crea cuenta gratuita
+       2. Add New Service (Gmail, Outlook, etc.)
+       3. Create Email Template — usa estas variables:
+            {{plan}}, {{dia}}, {{hora}}, {{mensaje}}
+       4. Pega tus IDs aquí abajo
+    ────────────────────────────────────────────────────────── */
+    const EMAILJS_PUBLIC_KEY = 'J9gZjOb4LKzVn3aP_';   // Account > API Keys
+    const EMAILJS_SERVICE_ID = 'service_7blilwg';   // Email Services
+    const EMAILJS_TEMPLATE_ID = 'template_2sfbdm4';  // Email Templates
+
+    // ¿Cómo se llama ella? Cambia esto:
+    const SU_NOMBRE = 'Corazón';
+
+    // ─── INIT ────────────────────────────────────────────────
+    emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+
+    // Reemplaza el placeholder del nombre en la intro
+    document.querySelector('h1 em').textContent = SU_NOMBRE;
+
+    // ─── NAVEGACIÓN ENTRE PANTALLAS ─────────────────────────
+    function goTo(screenId) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(screenId).classList.add('active');
+    }
+
+    // ─── BOTÓN TROLL ─────────────────────────────────────────
+    const btnNo = document.getElementById('btn-no');
+    const btnYes = document.getElementById('btn-yes');
+    const hint = document.getElementById('troll-hint');
+
+    let trollAttempts = 0;
+
+    /* Posición inicial: junto al btn-yes, offset hacia la derecha */
+    function initNoBtn() {
+      const yesRect = btnYes.getBoundingClientRect();
+      btnNo.style.left = (yesRect.right + 16) + 'px';
+      btnNo.style.top = yesRect.top + 'px';
+    }
+
+    /* Escapa cuando el cursor se acerca a menos de 90px */
+    document.addEventListener('mousemove', (e) => {
+      if (!document.getElementById('screen-question').classList.contains('active')) return;
+
+      const rect = btnNo.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dist = Math.hypot(e.clientX - cx, e.clientY - cy);
+
+      if (dist < 90) {
+        trollAttempts++;
+        if (trollAttempts === 1) hint.style.opacity = '1';
+
+        // Dirección opuesta al cursor
+        const angle = Math.atan2(cy - e.clientY, cx - e.clientX);
+        const jump = 120 + Math.random() * 80;
+        let newX = cx + Math.cos(angle) * jump - rect.width / 2;
+        let newY = cy + Math.sin(angle) * jump - rect.height / 2;
+
+        // Clamp dentro del viewport
+        const margin = 10;
+        newX = Math.max(margin, Math.min(window.innerWidth - rect.width - margin, newX));
+        newY = Math.max(margin, Math.min(window.innerHeight - rect.height - margin, newY));
+
+        btnNo.style.left = newX + 'px';
+        btnNo.style.top = newY + 'px';
+      }
+    });
+
+    /* Mobile: tap hace que se escape también */
+    btnNo.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const rect = btnNo.getBoundingClientRect();
+      let newX = Math.random() * (window.innerWidth - rect.width);
+      let newY = Math.random() * (window.innerHeight - rect.height);
+      btnNo.style.left = newX + 'px';
+      btnNo.style.top = newY + 'px';
+      trollAttempts++;
+      if (trollAttempts === 1) hint.style.opacity = '1';
+    }, { passive: false });
+
+    // Init posición al mostrar pantalla 2
+    const observer = new MutationObserver(() => {
+      if (document.getElementById('screen-question').classList.contains('active')) {
+        initNoBtn();
+      }
+    });
+    observer.observe(document.getElementById('screen-question'), { attributeFilter: ['class'] });
+
+    // ─── SUBMIT FORM + EMAILJS ───────────────────────────────
+    async function handleSubmit(e) {
+      e.preventDefault();
+      const btn = document.getElementById('submit-btn');
+      const errorEl = document.getElementById('error-msg');
+
+      const plan = document.getElementById('field-plan').value.trim() || 'No especificó';
+      const dia = document.getElementById('field-dia').value || 'No especificó';
+      const hora = document.getElementById('field-hora').value || 'No especificó';
+      const mensaje = document.getElementById('field-mensaje').value.trim() || '(sin mensaje)';
+      const name = SU_NOMBRE;
+
+      btn.textContent = 'Enviando…';
+      btn.disabled = true;
+      errorEl.style.display = 'none';
+
+      try {
+        await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+          name,
+          plan,
+          dia,
+          hora,
+          mensaje,
+        });
+        goTo('screen-thanks');
+      } catch (err) {
+        console.error('EmailJS error:', err);
+        errorEl.style.display = 'block';
+        btn.textContent = 'Enviar ✨';
+        btn.disabled = false;
+      }
+    }
+
+    // ─── PÉTALOS EN CANVAS ───────────────────────────────────
+    const canvas = document.getElementById('petals-canvas');
+    const ctx = canvas.getContext('2d');
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    const PETAL_COUNT = 28;
+    const petals = Array.from({ length: PETAL_COUNT }, () => spawnPetal(true));
+
+    function spawnPetal(random = false) {
+      return {
+        x: Math.random() * canvas.width,
+        y: random ? Math.random() * canvas.height : -20,
+        size: 4 + Math.random() * 7,
+        speedY: 0.4 + Math.random() * 0.7,
+        speedX: (Math.random() - 0.5) * 0.4,
+        angle: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 0.015,
+        alpha: 0.15 + Math.random() * 0.25,
+        color: Math.random() > 0.5 ? '#c0415a' : '#c9a84c',
+      };
+    }
+
+    function drawPetal(p) {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.angle);
+      ctx.globalAlpha = p.alpha;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      // forma de pétalo simple: elipse ligeramente inclinada
+      ctx.ellipse(0, 0, p.size, p.size * 0.55, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function animatePetals() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      petals.forEach((p, i) => {
+        p.x += p.speedX;
+        p.y += p.speedY;
+        p.angle += p.spin;
+        drawPetal(p);
+        if (p.y > canvas.height + 20) petals[i] = spawnPetal();
+      });
+      requestAnimationFrame(animatePetals);
+    }
+    animatePetals();
+  </script>
+  
+</body>
+
+</html>
